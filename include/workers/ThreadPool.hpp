@@ -1,0 +1,26 @@
+#include <TcpConnection.hpp>
+#include <vector>
+#include <thread>
+#include <condition_variable>
+#include <mutex>
+#include <queue>
+
+class ThreadPool {
+public:
+    ThreadPool(size_t num_thread);
+    ~ThreadPool();
+
+    void enqueue(TcpConnection conn);
+
+    ThreadPool() = delete;
+
+private:
+    void worker_task();
+
+    bool stop_ = false;
+    std::condition_variable state_change_;
+    std::mutex queue_mutex_;
+
+    std::deque<TcpConnection> tasks_;
+    std::vector<std::jthread> workers_;
+};
