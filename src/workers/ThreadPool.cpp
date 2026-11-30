@@ -36,6 +36,7 @@ void ThreadPool::enqueue(TcpConnection conn) {
 
 void ThreadPool::worker_task() {
     while (true) {
+        TcpConnection connection(TcpSocket::adopt(0), sockaddr_in{});
         {
             std::unique_lock<std::mutex> lock(queue_mutex_);
             state_change_.wait(lock, [this]() -> bool { return stop_ || !tasks_.empty(); });
@@ -44,10 +45,19 @@ void ThreadPool::worker_task() {
 
             // task = std::move
             // std::move(tasks_.front());
+            connection = std::move(tasks_.front());
             tasks_.pop_front();
         }
         try {
+            connection.readData();
             // do_work()
+            // char buff[100];
+            // for (int i = 0; i < 100; ++i)
+            //     buff[i] = 0;
+
+                // read(connection.)
+            
+
         } catch (error_t e) {
             // Whatever error check I shall do shoudl be in here
         }

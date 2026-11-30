@@ -10,9 +10,7 @@
 class TcpConnection {
 public:
     TcpConnection(TcpSocket socket, sockaddr_in peer_addr) noexcept
-        : socket_(std::move(socket)), peer_(peer_addr) {
-
-        }
+        : socket_(std::move(socket)), peer_(peer_addr) { }
 
     TcpConnection(TcpConnection&& other) noexcept;
     TcpConnection& operator=(TcpConnection&& other) noexcept;
@@ -20,6 +18,8 @@ public:
     TcpConnection() = delete;
     TcpConnection(const TcpConnection&) = delete;
     TcpConnection& operator=(const TcpConnection&) = delete;
+
+    void readData();
 
 private:
     TcpSocket socket_;
