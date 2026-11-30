@@ -19,7 +19,10 @@ public:
     TcpConnection(const TcpConnection&) = delete;
     TcpConnection& operator=(const TcpConnection&) = delete;
 
+    ~TcpConnection();
+
     void readData();
+    void closeConnection();
 
 private:
     TcpSocket socket_;

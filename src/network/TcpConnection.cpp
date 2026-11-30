@@ -14,7 +14,12 @@ TcpConnection& TcpConnection::operator=(TcpConnection &&other) noexcept {
     return *this;
 }
 
-void TcpConnection::readData() {
+TcpConnection::~TcpConnection() {
+    closeConnection();
+}
+
+void TcpConnection::readData()
+{
     char buff[50];
     for (int i = 0; i < 50; ++i)
         buff[i] = 0;
@@ -22,4 +27,8 @@ void TcpConnection::readData() {
     read(socket_.get(), buff, sizeof(buff));
 
     std::cout << "  [Data Received] " << buff << "\n";
+}
+
+void TcpConnection::closeConnection() {
+    socket_.close();
 }

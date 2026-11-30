@@ -1,6 +1,7 @@
 add_library(
     worker_threads
     ThreadPool.cpp
+    ClientSessionHandler.cpp
 )
 
 target_include_directories(

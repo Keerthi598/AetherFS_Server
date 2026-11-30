@@ -1,3 +1,5 @@
+#pragma once
+
 #include <TcpConnection.hpp>
 #include <vector>
 #include <thread>
