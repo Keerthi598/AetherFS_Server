@@ -18,15 +18,28 @@ TcpConnection::~TcpConnection() {
     closeConnection();
 }
 
-void TcpConnection::readData()
+void TcpConnection::readData(char* data_buffer, int length)
 {
-    char buff[50];
-    for (int i = 0; i < 50; ++i)
-        buff[i] = 0;
+    // char buff[50];
+    // for (int i = 0; i < 50; ++i)
+    //     buff[i] = 0;
+    // read(socket_.get(), buff, sizeof(buff));
+    // std::cout << "  [Data Received] " << buff << "\n";
 
-    read(socket_.get(), buff, sizeof(buff));
+    int totalReceived = 0;
+    while (totalReceived < length) {
+        int received = read(
+            socket_.get(),
+            data_buffer + totalReceived,
+            length - totalReceived
+        );
 
-    std::cout << "  [Data Received] " << buff << "\n";
+        totalReceived += received;
+
+        if (received == -1) {
+            // ERROR HANDLING TO BE DONE
+        }
+    }
 }
 
 void TcpConnection::closeConnection() {

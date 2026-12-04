@@ -1,5 +1,6 @@
 #pragma once
 #include "TcpConnection.hpp"
+#include "Protocol.hpp"
 
 class ClientSessionHandler {
 public:
@@ -11,4 +12,6 @@ public:
 
 private:
     TcpConnection tcpConn_;
+
+    void processUploadRequest();
 };

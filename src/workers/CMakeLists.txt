@@ -13,5 +13,6 @@ target_include_directories(
 target_link_libraries(
     worker_threads
     PUBLIC
+        protocol_lib
         network_section
 )
