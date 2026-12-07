@@ -3,10 +3,11 @@
 #include "ThreadPool.hpp"
 
 using RegSocket = TcpSocket;
+class BufferPool;
 
 class NetworkServer {
 public:
-    NetworkServer(uint16_t port);
+    NetworkServer(uint16_t port, BufferPool* bufferpool);
 
     void start();
     

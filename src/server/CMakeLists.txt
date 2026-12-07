@@ -15,4 +15,5 @@ target_link_libraries(
         sqlite_metadata  
         network_section
         worker_threads
+        buffer_handler
 )

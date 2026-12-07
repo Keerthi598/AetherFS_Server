@@ -1,10 +1,12 @@
 #pragma once
 #include "TcpConnection.hpp"
 #include "Protocol.hpp"
+#include "BufferPool.hpp"
+#include "BufferFileLease.hpp"
 
 class ClientSessionHandler {
 public:
-    ClientSessionHandler();
+    ClientSessionHandler(BufferPool* BufferPool);
     ~ClientSessionHandler();
 
     void newConnection(TcpConnection &&tcpConn);
@@ -12,6 +14,7 @@ public:
 
 private:
     TcpConnection tcpConn_;
-
-    void processUploadRequest();
+    BufferPool* bufferPool_;
+    // BufferF
+    void processUploadRequest(InitialUploadMetaData& metaData);
 };

@@ -2,7 +2,7 @@
 #include "ClientSessionHandler.hpp"
 #include <iostream>
 
-ThreadPool::ThreadPool(size_t num_threads) {
+ThreadPool::ThreadPool(size_t num_threads, BufferPool* bufferPool) {
     if (num_threads == 0)
         num_threads = std::jthread::hardware_concurrency();
 
@@ -10,7 +10,7 @@ ThreadPool::ThreadPool(size_t num_threads) {
     std::cout << "[Thread Pool] " << num_threads << " threads have been created\n";
  
     for (auto i = 0; i < num_threads; ++i)
-        workers_.emplace_back(&ThreadPool::worker_task, this);
+        workers_.emplace_back(&ThreadPool::worker_task, this, bufferPool);
 }
 
 ThreadPool::~ThreadPool() {
@@ -35,8 +35,10 @@ void ThreadPool::enqueue(TcpConnection conn) {
     state_change_.notify_all();
 }
 
-void ThreadPool::worker_task() {
-    ClientSessionHandler sessionHandler;
+void ThreadPool::worker_task(BufferPool* bufferPool) {
+    ClientSessionHandler sessionHandler(bufferPool);
+    // SQLite
+    // MainStorage
 
     while (true) {
         // TcpConnection connection(TcpSocket::adopt(0), sockaddr_in{});
@@ -45,10 +47,6 @@ void ThreadPool::worker_task() {
             state_change_.wait(lock, [this]() -> bool { return stop_ || !tasks_.empty(); });
 
             if (stop_ && tasks_.empty()) return;
-
-            // task = std::move
-            // std::move(tasks_.front());
-            // connection = std::move(tasks_.front());
             sessionHandler.newConnection(std::move(tasks_.front()));
             tasks_.pop_front();
         }
@@ -56,7 +54,7 @@ void ThreadPool::worker_task() {
             sessionHandler.process();
 
         } catch (error_t e) {
-            // Whatever error check I shall do shoudl be in here
+            // Whatever error check I shall do should be in here
         }
 
     }

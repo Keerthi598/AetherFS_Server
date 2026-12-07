@@ -15,4 +15,5 @@ target_link_libraries(
     PUBLIC
         protocol_lib
         network_section
+        buffer_handler
 )

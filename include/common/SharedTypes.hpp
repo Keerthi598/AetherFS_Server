@@ -6,3 +6,7 @@ struct InitialUploadMetaData {
     uint64_t file_size;
     char file_name[32];
 };
+
+struct InitalUploadReply {
+    
+};

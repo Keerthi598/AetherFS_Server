@@ -1,4 +1,5 @@
 add_subdirectory(common)
+add_subdirectory(bufferHandler)
 add_subdirectory(metadata)
 add_subdirectory(network)
 add_subdirectory(workers)
@@ -10,4 +11,10 @@ target_link_libraries(
     aether_daemon
     PRIVATE
         aether_server
+)
+
+target_compile_definitions(
+    sqlite_metadata 
+    PUBLIC
+        DATABASE_DIR="${CMAKE_SOURCE_DIR}/data"
 )

@@ -7,9 +7,11 @@
 #include <mutex>
 #include <queue>
 
+class BufferPool;
+
 class ThreadPool {
 public:
-    ThreadPool(size_t num_thread);
+    ThreadPool(size_t num_thread, BufferPool* bufferPool);
     ~ThreadPool();
 
     void enqueue(TcpConnection conn);
@@ -17,7 +19,7 @@ public:
     ThreadPool() = delete;
 
 private:
-    void worker_task();
+    void worker_task(BufferPool* bufferPool);
 
     bool stop_ = false;
     std::condition_variable state_change_;
