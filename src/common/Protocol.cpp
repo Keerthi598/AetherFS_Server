@@ -23,6 +23,40 @@ T copy_from_big_endian(uint8_t* src) {
     return dest;
 }
 
+template <typename T>
+void write_to_big_endian(uint8_t*& src, T& dst) {
+    static_assert(std::is_integral_v<T>);
+    std::memcpy(&dst, src, sizeof(T));
+
+    if constexpr(std::endian::native == std::endian::little)
+        dst = byteswap(dst);
+    
+    src += sizeof(T);
+}
+
+template <typename T>
+void host_to_network(uint8_t*& _network, T _host) { 
+    static_assert(std::is_integral_v<T>);
+
+    if constexpr(std::endian::native == std::endian::little)
+        _host = byteswap(_host);
+
+    std::memcpy(_network, &_host, sizeof(T));
+    _network += sizeof(T);
+}
+
+
+template <typename T>
+void network_to_host(uint8_t*& _network, T& _host) { 
+    static_assert(std::is_integral_v<T>);
+    std::memcpy(&_host, _network, sizeof(T));
+
+    if constexpr(std::endian::native == std::endian::little)
+        _host = byteswap(_host);
+
+    _network += sizeof(T);
+}
+
 auto Protocol::demultiplexInitialRequest(uint8_t *data) -> RequestType
 {
     uint16_t magic_number = copy_from_big_endian<uint16_t>(data);
@@ -57,4 +91,24 @@ void Protocol::Upload::deserialize(InitialUploadMetaData &dest, uint8_t *src) {
     dest.file_size = copy_from_big_endian<uint64_t>(src);
     src += sizeof(dest.file_size);
     memcpy(dest.file_name, src, sizeof(dest.file_name));
+}
+
+void Protocol::Upload::serializeResponse(SerializedResponse &serialize_buffer, InitialUploadReply &data) {
+    auto dst = serialize_buffer.data();
+
+    host_to_network(dst, Protocol::PROTOCOL_MAGIC_NUMBER);
+    host_to_network(dst, static_cast<uint16_t>(Protocol::Upload::Response_From_Server::READY_FOR_UPLOAD));
+    host_to_network(dst, data.number_of_chunks);
+}
+
+void Protocol::Upload::deserializeChunkHeader(SerializedChunkHeader &serialize_buffer, UploadChunkHeader &data) {
+    auto src = serialize_buffer.data();
+
+    uint16_t buffer_magic_number;
+    network_to_host(src, buffer_magic_number);
+    if (buffer_magic_number != Protocol::PROTOCOL_MAGIC_NUMBER) {
+        // Error Handling
+    }
+
+    network_to_host(src, data.chunk_number);
 }

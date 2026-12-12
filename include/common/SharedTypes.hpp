@@ -7,6 +7,10 @@ struct InitialUploadMetaData {
     char file_name[32];
 };
 
-struct InitalUploadReply {
-    
+struct InitialUploadReply {
+    uint32_t number_of_chunks;
+};
+
+struct UploadChunkHeader {
+    uint32_t chunk_number;
 };

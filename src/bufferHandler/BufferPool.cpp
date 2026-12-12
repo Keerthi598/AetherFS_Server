@@ -26,7 +26,7 @@ auto BufferPool::pre_llocate()
         void* region = mmap(
             nullptr,
             PROJECT_PAGE_SIZE,
-            PROT_READ | PROT_READ,
+            PROT_READ | PROT_WRITE,
             MAP_PRIVATE | MAP_ANONYMOUS,
             -1,
             0
@@ -35,6 +35,8 @@ auto BufferPool::pre_llocate()
         if (region == MAP_FAILED) {
             return Errors::MMAP_FAILED;   
         }
+
+        bufferChunkPool_[i] = region;
     }
 
     return std::nullopt;
