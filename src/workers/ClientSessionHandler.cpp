@@ -100,9 +100,9 @@ void ClientSessionHandler::processUploadRequest(InitialUploadMetaData& metaData)
         int length = (current_chunk == number_of_chunks - 1) ? static_cast<int>(last_chunk) : static_cast<int>(PROJECT_PAGE_SIZE);
         tcpConn_.readData(reinterpret_cast<char*>(buffer_chunks[current_chunk]), length);
 
-        for (int i = 0; i < last_chunk; ++i) {
-            std::cout << static_cast<char*>(buffer_chunks[current_chunk])[i];
-        }
+        // for (int i = 0; i < last_chunk; ++i) {
+        //     std::cout << static_cast<char*>(buffer_chunks[current_chunk])[i];
+        // }
 
         // 5. Put the buffer data into the pre-allocated fixed permament storage
     }
@@ -119,4 +119,17 @@ void ClientSessionHandler::processUploadRequest(InitialUploadMetaData& metaData)
         auto error = get_guffer_chunks.value();
         std::cout << "Something went wrong " << static_cast<int>(error) << "\n";
     }
+
+
+
+
+
+
+    // 1. Find number of chunks including last chunk
+    // 2. Send number of chunks to client
+    // 3. Fetch the buffer chunks
+    // 4. Fetch the disc chunks
+    // 5. Fetch Loop along with disc write
+    // 6. Update SQlite
+    // 7. Return buffer chunks
 }
