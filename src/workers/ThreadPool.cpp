@@ -2,7 +2,7 @@
 #include "ClientSessionHandler.hpp"
 #include <iostream>
 
-ThreadPool::ThreadPool(size_t num_threads, BufferPool* bufferPool) {
+ThreadPool::ThreadPool(size_t num_threads, BufferPool* bufferPool, DiscPool* discPool) {
     if (num_threads == 0)
         num_threads = std::jthread::hardware_concurrency();
 
@@ -10,7 +10,7 @@ ThreadPool::ThreadPool(size_t num_threads, BufferPool* bufferPool) {
     std::cout << "[Thread Pool] " << num_threads << " threads have been created\n";
  
     for (auto i = 0; i < num_threads; ++i)
-        workers_.emplace_back(&ThreadPool::worker_task, this, bufferPool);
+        workers_.emplace_back(&ThreadPool::worker_task, this, bufferPool, discPool);
 }
 
 ThreadPool::~ThreadPool() {
@@ -35,8 +35,8 @@ void ThreadPool::enqueue(TcpConnection conn) {
     state_change_.notify_all();
 }
 
-void ThreadPool::worker_task(BufferPool* bufferPool) {
-    ClientSessionHandler sessionHandler(bufferPool);
+void ThreadPool::worker_task(BufferPool* bufferPool, DiscPool* discPool) {
+    ClientSessionHandler sessionHandler(bufferPool, discPool);
     // SQLite
     // MainStorage
 

@@ -8,10 +8,15 @@
 #include <queue>
 
 class BufferPool;
+class DiscPool;
 
 class ThreadPool {
 public:
-    ThreadPool(size_t num_thread, BufferPool* bufferPool);
+    ThreadPool(
+        size_t num_thread, 
+        BufferPool* bufferPool,
+        DiscPool* discPool
+    );
     ~ThreadPool();
 
     void enqueue(TcpConnection conn);
@@ -19,7 +24,7 @@ public:
     ThreadPool() = delete;
 
 private:
-    void worker_task(BufferPool* bufferPool);
+    void worker_task(BufferPool* bufferPool, DiscPool* discPool);
 
     bool stop_ = false;
     std::condition_variable state_change_;

@@ -1,1 +1,97 @@
 #include "UploadHandler.hpp"
+#include <iostream>
+#include <cstring>
+
+
+constexpr size_t PROJECT_PAGE_SIZE = 4 * 1024 * 1024;
+
+uint32_t UploadHandler::get_chunks(
+    InitialUploadMetaData &metaData, 
+    InitialUploadReply &reply) {
+    
+    auto temp = metaData.file_size;
+    temp /= PROJECT_PAGE_SIZE;
+    reply.number_of_chunks = temp;
+    
+    temp = metaData.file_size;
+    temp %= PROJECT_PAGE_SIZE;
+    if (temp > 0)
+        ++reply.number_of_chunks;
+    else
+        temp = PROJECT_PAGE_SIZE;
+    
+    return temp;
+}
+
+void UploadHandler::reply_to_request(
+    InitialUploadReply &reply, 
+    TcpConnection &connection) {
+    
+    Protocol::Upload::SerializedResponse reply_to_be_sent{};
+    Protocol::Upload::serializeResponse(reply_to_be_sent, reply);
+    int send_result = connection.sendData(
+        reinterpret_cast<char*>(reply_to_be_sent.data()), 
+        reply_to_be_sent.size()
+    );
+
+    if (send_result == -1) {
+        // Error Handling
+        std::cout << "Something Went Wrong UploadHandler\n";
+        return;
+    }
+
+    return;
+}
+
+void UploadHandler::upload_loop(
+    uint32_t number_of_chunks, 
+    uint32_t last_chunk,
+    TcpConnection &connection, 
+    std::vector<void *> &buffer_chunks, 
+    std::vector<FileData> &disc_chunks) {
+
+    Protocol::Upload::SerializedChunkHeader chunk_header_received{};
+    UploadChunkHeader chunk_header_data{};
+
+    // Get all data, and add it here
+    // Fetch Loop
+    for (uint32_t current_chunk = 0; current_chunk < number_of_chunks; ++current_chunk) {
+        connection.readData(
+            reinterpret_cast<char*>(chunk_header_received.data()), 
+            chunk_header_received.size()
+        );
+
+        Protocol::Upload::deserializeChunkHeader(
+            chunk_header_received, 
+            chunk_header_data
+        );
+
+        if (chunk_header_data.chunk_number != current_chunk) {
+            // ERROR HANDLING
+            std::cout << "The chunk number has a mismatch\n";
+            return;
+        }
+
+        int length = (current_chunk == number_of_chunks - 1) ? static_cast<int>(last_chunk) : static_cast<int>(PROJECT_PAGE_SIZE);
+        connection.readData(
+            reinterpret_cast<char*>(buffer_chunks[current_chunk]), 
+            length
+        );
+
+
+        // std::cout << "File Name: ";
+        // for (int i = 0; i < disc_chunks[current_chunk].file_name_.size(); ++i) {
+        //     std::cout << disc_chunks[current_chunk].file_name_[i];
+        // }
+        // disc_chunks[current_chunk].file_name;
+        // Put the buffer data into the pre-allocated buffer
+
+        // std::memcpy(
+        //     static_cast<char*>(disc_chunks[current_chunk].region_fd_),
+        //     static_cast<char*>(buffer_chunks[current_chunk]),
+        //     length
+        // );
+    }
+}
+
+//gXKEjLZk.bin

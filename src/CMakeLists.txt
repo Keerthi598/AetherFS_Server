@@ -1,5 +1,6 @@
 add_subdirectory(common)
 add_subdirectory(bufferHandler)
+add_subdirectory(discHandler)
 add_subdirectory(metadata)
 add_subdirectory(network)
 add_subdirectory(workers)
@@ -17,4 +18,10 @@ target_compile_definitions(
     sqlite_metadata 
     PUBLIC
         DATABASE_DIR="${CMAKE_SOURCE_DIR}/data"
+)
+
+target_compile_definitions(
+    disc_handler
+    PUBLIC
+        DISC_SPACE_DIR="${CMAKE_SOURCE_DIR}/data/StoragePool"
 )

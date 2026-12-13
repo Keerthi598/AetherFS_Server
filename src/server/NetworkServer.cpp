@@ -4,10 +4,10 @@
 #include <iostream>
 #include <thread>
 
-NetworkServer::NetworkServer(uint16_t port, BufferPool* bufferpool)
+NetworkServer::NetworkServer(uint16_t port, BufferPool* bufferpool, DiscPool* discPool)
     : listener_(port),
       stop_server_fd_(RegSocket::adopt(eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC))),
-      worker_pool_(0, bufferpool) {
+      worker_pool_(0, bufferpool, discPool) {
     std::cout << "[SERVER] Port: " << port << "\n";
 }
 

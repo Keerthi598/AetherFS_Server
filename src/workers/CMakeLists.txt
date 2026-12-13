@@ -2,6 +2,7 @@ add_library(
     worker_threads
     ThreadPool.cpp
     ClientSessionHandler.cpp
+    UploadHandler.cpp
 )
 
 target_include_directories(
@@ -16,4 +17,5 @@ target_link_libraries(
         protocol_lib
         network_section
         buffer_handler
+        disc_handler
 )

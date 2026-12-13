@@ -4,10 +4,15 @@
 
 using RegSocket = TcpSocket;
 class BufferPool;
+class DiscPool;
 
 class NetworkServer {
 public:
-    NetworkServer(uint16_t port, BufferPool* bufferpool);
+    NetworkServer(
+        uint16_t port, 
+        BufferPool* bufferpool,
+        DiscPool* discPool
+    );
 
     void start();
     

@@ -16,4 +16,5 @@ target_link_libraries(
         network_section
         worker_threads
         buffer_handler
+        disc_handler
 )
