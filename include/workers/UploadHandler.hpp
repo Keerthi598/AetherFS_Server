@@ -4,6 +4,9 @@
 #include "BufferPool.hpp"
 #include "DiscPool.hpp"
 
+struct WriteJob;
+class ClientSessionHandler;
+
 namespace UploadHandler {
 // 1. Find number of chunks including last chunk
 // 2. Send number of chunks to client
@@ -31,7 +34,9 @@ void upload_loop(
     uint32_t last_chunk,
     TcpConnection& connection,
     std::vector<void*>& buffer_chunks,
-    std::vector<FileData> &disc_chunks
+    std::vector<FileData> &disc_chunks,
+    std::vector<WriteJob> &write_jobs,
+    ClientSessionHandler* sessionHandler
 );
 
 };

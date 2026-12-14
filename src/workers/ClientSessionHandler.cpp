@@ -1,6 +1,7 @@
 #include "ClientSessionHandler.hpp"
 #include "Protocol.hpp"
 #include "UploadHandler.hpp"
+#include "DiscWriteHandler.hpp"
 #include <iostream>
 #include <vector>
 
@@ -9,7 +10,10 @@ constexpr size_t PROJECT_PAGE_SIZE = 4 * 1024 * 1024;
 ClientSessionHandler::ClientSessionHandler(BufferPool* bufferPool, DiscPool* discPool)
     : tcpConn_(TcpSocket::adopt(0), sockaddr_in{}),
       bufferPool_(bufferPool),
-      discPool_(discPool) {
+      discPool_(discPool),
+      buffer_chunks_(100, nullptr),
+      file_chunks_(100),
+      write_job_storage_(100) {
 
 }
 
@@ -45,15 +49,25 @@ void ClientSessionHandler::process() {
     }
 }
 
+void ClientSessionHandler::discWriteCompleted() {
+    {
+        std::unique_lock<std::mutex> lock(discWriteMutex_);
+        ++completedDiscWrites_;
+    }
+
+    discWriteCV_.notify_all();
+}
+
 void ClientSessionHandler::processUploadRequest(InitialUploadMetaData& metaData) {
+    completedDiscWrites_ = 0;
+
     InitialUploadReply reply{};
     uint32_t last_chunk = UploadHandler::get_chunks(metaData, reply);
     UploadHandler::reply_to_request(reply, tcpConn_);
 
     // Fetch X chunks from the lease
     // Prep X file destinations
-    std::vector<void*> buffer_chunks(reply.number_of_chunks, nullptr);
-    auto get_guffer_chunks = bufferPool_->acquire(buffer_chunks, reply.number_of_chunks);
+    auto get_guffer_chunks = bufferPool_->acquire(buffer_chunks_, reply.number_of_chunks);
     if (get_guffer_chunks) {
         // Something went wrong
         auto error = get_guffer_chunks.value();
@@ -61,8 +75,7 @@ void ClientSessionHandler::processUploadRequest(InitialUploadMetaData& metaData)
         return;
     }
 
-    std::vector<FileData> file_chunks(reply.number_of_chunks);
-    auto get_disc_chunks = discPool_->acquire(file_chunks, reply.number_of_chunks);
+    auto get_disc_chunks = discPool_->acquire(file_chunks_, reply.number_of_chunks);
     if (get_disc_chunks) {
         // Something went wrong
         auto error = get_disc_chunks.value();
@@ -74,11 +87,30 @@ void ClientSessionHandler::processUploadRequest(InitialUploadMetaData& metaData)
         reply.number_of_chunks,
         last_chunk,
         tcpConn_,
-        buffer_chunks,
-        file_chunks
+        buffer_chunks_,
+        file_chunks_,
+        write_job_storage_,
+        this
     );
 
-    auto return_buffer_chunks = bufferPool_->release(buffer_chunks, reply.number_of_chunks);
+    {
+        std::unique_lock<std::mutex> lock(discWriteMutex_);
+        discWriteCV_.wait(lock, [this, reply]() -> bool { return completedDiscWrites_ == reply.number_of_chunks; });
+
+        std::cout << "[Client Session] The file has been successfully uploaded (^.^)\n";
+
+        auto return_buffer_chunks = bufferPool_->release(buffer_chunks_, reply.number_of_chunks);
+        if (return_buffer_chunks) {
+            auto error = return_buffer_chunks.value();
+            std::cout << "Something went wrong " << static_cast<int>(error) << "\n";
+        }
+
+
+
+        std::cout << "[Client Session] Release was successful (^.^)\n";
+    }
+
+
 
     // 1. Find number of chunks including last chunk
     // 2. Send number of chunks to client

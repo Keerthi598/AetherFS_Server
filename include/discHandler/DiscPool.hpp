@@ -12,6 +12,7 @@ namespace Paths {
 };
 
 struct FileData {
+    int file_fd_{-1};
     void* region_fd_{};
     std::array<char, 16> file_name_{};
 };

@@ -1,4 +1,5 @@
 #include "NetworkServer.hpp"
+#include "DiscWriteHandler.hpp"
 #include <sys/eventfd.h>
 #include <poll.h>
 #include <iostream>
@@ -13,6 +14,9 @@ NetworkServer::NetworkServer(uint16_t port, BufferPool* bufferpool, DiscPool* di
 
 void NetworkServer::start() {
     std::cout << "[SERVER] Starting the server...\n";
+
+    DiscWriteHandler &handler = DiscWriteHandler::getInstance();
+    std::thread process_disc_writes(&DiscWriteHandler::processCompletions, &handler);
 
     pollfd fds[2]{};
     fds[0].fd = listener_.get_underlying_fd();
@@ -57,6 +61,7 @@ void NetworkServer::start() {
     std::cout << "[SERVER] All incoming requests have been stopped.\n";
     listener_.close();
     stop_listener.join();
+    process_disc_writes.join();
 }
 
 void NetworkServer::stop() {
@@ -66,4 +71,6 @@ void NetworkServer::stop() {
 
     uint64_t signal_val = 1;
     ssize_t n = write(stop_server_fd_.get(), &signal_val, sizeof(signal_val));
+
+    DiscWriteHandler::getInstance().requestStop();
 }

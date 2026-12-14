@@ -15,8 +15,12 @@ DiscPool::DiscPool(int size)
 
 DiscPool::~DiscPool() {
     for (auto file_data : discPool_) {
-        if (file_data.region_fd_ != nullptr)
-            munmap(file_data.region_fd_, PROJECT_PAGE_SIZE);
+        // if (file_data.region_fd_ != nullptr)
+        //     munmap(file_data.region_fd_, PROJECT_PAGE_SIZE);
+        
+        if (file_data.file_fd_ != -1) {
+            close(file_data.file_fd_);
+        }
     }
 }
 
@@ -43,7 +47,10 @@ auto DiscPool::pre_allocate()
             str.data(),
             std::min(str.size(), FILE_NAME_BUFFER)
         );
+
+        discPool_[count].file_fd_ = fd;
         
+        /** 
         void* file_region = mmap(
             nullptr,
             PROJECT_PAGE_SIZE,
@@ -59,6 +66,7 @@ auto DiscPool::pre_allocate()
         close(fd);
 
         discPool_[count].region_fd_ = file_region;
+        */
 
         ++count;
     }

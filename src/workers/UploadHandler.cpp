@@ -1,4 +1,6 @@
 #include "UploadHandler.hpp"
+#include "DiscWriteHandler.hpp"
+#include "ClientSessionHandler.hpp"
 #include <iostream>
 #include <cstring>
 
@@ -48,7 +50,10 @@ void UploadHandler::upload_loop(
     uint32_t last_chunk,
     TcpConnection &connection, 
     std::vector<void *> &buffer_chunks, 
-    std::vector<FileData> &disc_chunks) {
+    std::vector<FileData> &disc_chunks,
+    std::vector<WriteJob> &write_jobs,
+    ClientSessionHandler* sessionHandler
+) {
 
     Protocol::Upload::SerializedChunkHeader chunk_header_received{};
     UploadChunkHeader chunk_header_data{};
@@ -78,7 +83,14 @@ void UploadHandler::upload_loop(
             length
         );
 
+        write_jobs[current_chunk].dest_fd_ = disc_chunks[current_chunk].file_fd_;
+        write_jobs[current_chunk].src_buffer_ = reinterpret_cast<char*>(buffer_chunks[current_chunk]);
+        write_jobs[current_chunk].total_bytes_ = length;
+        write_jobs[current_chunk].remaining_bytes_ = length;
+        write_jobs[current_chunk].offset_ = 0;
+        write_jobs[current_chunk].originiating_session_ = sessionHandler;
 
+        DiscWriteHandler::getInstance().submitFileWrite(write_jobs[current_chunk]);
         // std::cout << "File Name: ";
         // for (int i = 0; i < disc_chunks[current_chunk].file_name_.size(); ++i) {
         //     std::cout << disc_chunks[current_chunk].file_name_[i];
