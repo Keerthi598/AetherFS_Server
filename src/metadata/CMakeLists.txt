@@ -14,4 +14,6 @@ target_link_libraries(
     sqlite_metadata 
     PRIVATE 
         SQLite::SQLite3
+    PUBLIC
+        disc_handler
 )

@@ -22,12 +22,6 @@ TcpConnection::~TcpConnection() {
 
 void TcpConnection::readData(char* data_buffer, int length)
 {
-    // char buff[50];
-    // for (int i = 0; i < 50; ++i)
-    //     buff[i] = 0;
-    // read(socket_.get(), buff, sizeof(buff));
-    // std::cout << "  [Data Received] " << buff << "\n";
-
     int total_received = 0;
     while (total_received < length) {
         int received = read(
@@ -37,7 +31,7 @@ void TcpConnection::readData(char* data_buffer, int length)
         );
 
         total_received += received;
-        std::cout << "Total Received: " << total_received << "\n";
+        // std::cout << "Total Received: " << total_received << "\n";
 
         if (received == -1) {
             // ERROR HANDLING TO BE DONE

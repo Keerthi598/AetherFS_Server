@@ -7,13 +7,18 @@
 
 constexpr size_t PROJECT_PAGE_SIZE = 4 * 1024 * 1024;
 
-ClientSessionHandler::ClientSessionHandler(BufferPool* bufferPool, DiscPool* discPool)
+ClientSessionHandler::ClientSessionHandler(
+    uint16_t sessionHandlerId, 
+    BufferPool* bufferPool, 
+    DiscPool* discPool)
     : tcpConn_(TcpSocket::adopt(0), sockaddr_in{}),
       bufferPool_(bufferPool),
       discPool_(discPool),
       buffer_chunks_(100, nullptr),
       file_chunks_(100),
-      write_job_storage_(100) {
+      write_job_storage_(100),
+      sqlStore_(Paths::DATABASE_PATH),
+      sessionHandlerId_(sessionHandlerId) {
 
 }
 
@@ -38,9 +43,9 @@ void ClientSessionHandler::process() {
         InitialUploadMetaData uploadMetaData{};
         Protocol::Upload::deserialize(uploadMetaData, incoming_data_buffer.data());
         
-        std::cout << "[Fetched Details ] File Name      : " << uploadMetaData.file_name << "\n";
-        std::cout << "[Fetched Details ] File Size      : " << uploadMetaData.file_size << "\n";
-        std::cout << "[Fetched Details ] File Name Size : " << uploadMetaData.file_name_size << "\n";
+        std::cout << "[Upload Request: Handler " << sessionHandlerId_ << " ] File Name      : " << uploadMetaData.file_name << "\n";
+        std::cout << "[Upload Request: Handler " << sessionHandlerId_ << " ] File Size      : " << uploadMetaData.file_size << "\n";
+        // std::cout << "[Fetched Details ] File Name Size : " << uploadMetaData.file_name_size << "\n";
 
         processUploadRequest(uploadMetaData);
     }
@@ -64,6 +69,12 @@ void ClientSessionHandler::processUploadRequest(InitialUploadMetaData& metaData)
     InitialUploadReply reply{};
     uint32_t last_chunk = UploadHandler::get_chunks(metaData, reply);
     UploadHandler::reply_to_request(reply, tcpConn_);
+
+    if (buffer_chunks_.size() < reply.number_of_chunks) {
+        buffer_chunks_.resize(reply.number_of_chunks);
+        file_chunks_.resize(reply.number_of_chunks);
+        write_job_storage_.resize(reply.number_of_chunks);
+    }
 
     // Fetch X chunks from the lease
     // Prep X file destinations
@@ -97,26 +108,33 @@ void ClientSessionHandler::processUploadRequest(InitialUploadMetaData& metaData)
         std::unique_lock<std::mutex> lock(discWriteMutex_);
         discWriteCV_.wait(lock, [this, reply]() -> bool { return completedDiscWrites_ == reply.number_of_chunks; });
 
-        std::cout << "[Client Session] The file has been successfully uploaded (^.^)\n";
+        std::cout << "[Upload Request: Handler " << sessionHandlerId_ << " ] The file has been successfully uploaded (^.^)\n";
 
+        // buffer_chunks_ - To be explicitly returned
         auto return_buffer_chunks = bufferPool_->release(buffer_chunks_, reply.number_of_chunks);
         if (return_buffer_chunks) {
             auto error = return_buffer_chunks.value();
             std::cout << "Something went wrong " << static_cast<int>(error) << "\n";
         }
 
+        // std::cout << "[Client Session] Release was successful (^.^)\n";
 
+        // Update Sqlite
+        sqlStore_.addChunkData(std::string(
+            metaData.file_name), 
+            metaData.file_size,
+            reply.number_of_chunks,
+            &file_chunks_
+        );
 
-        std::cout << "[Client Session] Release was successful (^.^)\n";
+        // Do something about the file pointers used - close all of them
+        // file_chunks_ - File Pointers to be explicitly cleaned up
+        for (auto file : file_chunks_) {
+            close(file.file_fd_);
+        }
+
+        // Write Job Storage need not be explicitly cleared 
+        // As it gets overwritten in file upload handler when creating it
     }
 
-
-
-    // 1. Find number of chunks including last chunk
-    // 2. Send number of chunks to client
-    // 3. Fetch the buffer chunks
-    // 4. Fetch the disc chunks
-    // 5. Fetch Loop along with disc write
-    // 6. Update SQlite
-    // 7. Return buffer chunks
 }

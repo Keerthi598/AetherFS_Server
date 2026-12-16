@@ -18,4 +18,5 @@ target_link_libraries(
         network_section
         buffer_handler
         disc_handler
+        sqlite_metadata
 )

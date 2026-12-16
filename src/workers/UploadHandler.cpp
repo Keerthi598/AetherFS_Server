@@ -91,19 +91,5 @@ void UploadHandler::upload_loop(
         write_jobs[current_chunk].originiating_session_ = sessionHandler;
 
         DiscWriteHandler::getInstance().submitFileWrite(write_jobs[current_chunk]);
-        // std::cout << "File Name: ";
-        // for (int i = 0; i < disc_chunks[current_chunk].file_name_.size(); ++i) {
-        //     std::cout << disc_chunks[current_chunk].file_name_[i];
-        // }
-        // disc_chunks[current_chunk].file_name;
-        // Put the buffer data into the pre-allocated buffer
-
-        // std::memcpy(
-        //     static_cast<char*>(disc_chunks[current_chunk].region_fd_),
-        //     static_cast<char*>(buffer_chunks[current_chunk]),
-        //     length
-        // );
     }
 }
-
-//gXKEjLZk.bin

@@ -35,6 +35,7 @@ public:
     std::optional<Errors> pre_allocate();
     std::optional<Errors> acquire(std::vector<FileData> &file_chunks, int size);
     std::optional<Errors> release(std::vector<FileData> &file_chunks, int size);
+    
 
 private:
     std::vector<FileData> discPool_;

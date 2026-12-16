@@ -20,7 +20,7 @@ bool DiscWriteHandler::submitFileWrite(WriteJob& job) {
         return false;
     }
 
-    std::cout << "[DiscWrite Handler] A Disc Write Job has been submitted\n";
+    // std::cout << "[DiscWrite Handler] A Disc Write Job has been submitted\n";
 
     current_requests_.fetch_add(1, std::memory_order_acq_rel);
     return true;
@@ -30,7 +30,7 @@ void DiscWriteHandler::processCompletions() {
     io_uring_cqe* cqe{nullptr};
 
     while (true) {
-        std::cout << "[DiscWrite Handler] Starting io_uring_loop\n";
+        // std::cout << "[DiscWrite Handler] Starting io_uring_loop\n";
 
         bool stopping = stop_requested_.load(std::memory_order_acquire);
         size_t active = current_requests_.load(std::memory_order_acquire);
@@ -38,7 +38,7 @@ void DiscWriteHandler::processCompletions() {
         if (active == 0 && stopping)
             break;
 
-        std::cout << "[DiscWrite Handler] Beginning to wait in the loop\n";
+        // std::cout << "[DiscWrite Handler] Beginning to wait in the loop\n";
 
         int ret = io_uring_wait_cqe(&ring_, &cqe);
         if (ret < 0) {
@@ -46,12 +46,12 @@ void DiscWriteHandler::processCompletions() {
             return;
         }
 
-        std::cout << "[DiscWrite Handler] Something was just received\n";
+        // std::cout << "[DiscWrite Handler] Something was just received\n";
 
         void* curr_data = io_uring_cqe_get_data(cqe);
 
         if (curr_data == nullptr) {
-            std::cout << "[DiscWrite Handler] Empty cqe just dropped in\n";
+            // std::cout << "[DiscWrite Handler] Empty cqe just dropped in\n";
 
             io_uring_cqe_seen(&ring_, cqe);
             continue;
@@ -59,7 +59,7 @@ void DiscWriteHandler::processCompletions() {
         // std::cout << "[DiscWrite Handler] An io_uring Job has been completed\n";
 
         if (static_cast<StopJob*>(curr_data)->is_job == 832) {
-            std::cout << "[DiscWrite Handler] Disc Write Handler Stop Request Just Came In\n";
+            // std::cout << "[DiscWrite Handler] Disc Write Handler Stop Request Just Came In\n";
             io_uring_cqe_seen(&ring_, cqe);
 
             continue;
@@ -103,7 +103,7 @@ void DiscWriteHandler::processCompletions() {
 
     io_uring_queue_exit(&ring_);
 
-    std::cout << "[DiscWrite Handler] Disc Write Handler Stopped\n";
+    // std::cout << "[DiscWrite Handler] Disc Write Handler Stopped\n";
 }
 
 void DiscWriteHandler::requestStop() {
@@ -127,5 +127,4 @@ DiscWriteHandler::DiscWriteHandler()
 
 
 DiscWriteHandler::~DiscWriteHandler() {
-
 }

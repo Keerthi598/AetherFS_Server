@@ -9,8 +9,8 @@ ThreadPool::ThreadPool(size_t num_threads, BufferPool* bufferPool, DiscPool* dis
     workers_.reserve(num_threads);
     std::cout << "[Thread Pool] " << num_threads << " threads have been created\n";
  
-    for (auto i = 0; i < num_threads; ++i)
-        workers_.emplace_back(&ThreadPool::worker_task, this, bufferPool, discPool);
+    for (uint16_t i = 0; i < num_threads; ++i)
+        workers_.emplace_back(&ThreadPool::worker_task, this, i, bufferPool, discPool);
 }
 
 ThreadPool::~ThreadPool() {
@@ -35,13 +35,10 @@ void ThreadPool::enqueue(TcpConnection conn) {
     state_change_.notify_all();
 }
 
-void ThreadPool::worker_task(BufferPool* bufferPool, DiscPool* discPool) {
-    ClientSessionHandler sessionHandler(bufferPool, discPool);
-    // SQLite
-    // MainStorage
+void ThreadPool::worker_task(uint16_t workerId, BufferPool* bufferPool, DiscPool* discPool) {
+    ClientSessionHandler sessionHandler(workerId, bufferPool, discPool);
 
     while (true) {
-        // TcpConnection connection(TcpSocket::adopt(0), sockaddr_in{});
         {
             std::unique_lock<std::mutex> lock(queue_mutex_);
             state_change_.wait(lock, [this]() -> bool { return stop_ || !tasks_.empty(); });

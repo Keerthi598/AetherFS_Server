@@ -24,10 +24,7 @@ uint32_t get_chunks(
 void reply_to_request(
     InitialUploadReply& reply, 
     TcpConnection& connection
-)
-;
-// void fetch_buffer_chunks() Should be in ClientSession Handler
-// void fetch_disc_chunks() Should be in Client SessionHandler
+);
 
 void upload_loop(
     uint32_t number_of_chunks,

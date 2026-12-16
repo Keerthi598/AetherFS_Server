@@ -24,7 +24,7 @@ public:
     ThreadPool() = delete;
 
 private:
-    void worker_task(BufferPool* bufferPool, DiscPool* discPool);
+    void worker_task(uint16_t workerId, BufferPool* bufferPool, DiscPool* discPool);
 
     bool stop_ = false;
     std::condition_variable state_change_;
