@@ -31,8 +31,9 @@ public:
     TcpSocket(const TcpSocket&) = delete;
     TcpSocket& operator=(const TcpSocket&) = delete;
 
-    TcpSocket(TcpSocket&& other) noexcept
-        : fd_(std::exchange(other.fd_, -1)) {}
+    TcpSocket(TcpSocket&& other) noexcept {
+        fd_ = std::exchange(other.fd_, -1);
+    }
 
     TcpSocket& operator=(TcpSocket&& other) noexcept {
         if (this != &other) {

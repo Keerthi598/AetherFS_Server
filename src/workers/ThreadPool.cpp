@@ -53,6 +53,6 @@ void ThreadPool::worker_task(uint16_t workerId, BufferPool* bufferPool, DiscPool
         } catch (error_t e) {
             // Whatever error check I shall do should be in here
         }
-
+        
     }
 }

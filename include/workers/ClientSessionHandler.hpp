@@ -25,7 +25,6 @@ private:
     TcpConnection tcpConn_;
     BufferPool* bufferPool_;
     DiscPool* discPool_;
-    // BufferF
     SQLiteMetaDataStore sqlStore_;
 
     std::mutex discWriteMutex_;

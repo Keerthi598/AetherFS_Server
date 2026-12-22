@@ -21,7 +21,7 @@ public:
 
     ~TcpConnection();
 
-    void readData(char* data_buffer, int length);
+    int readData(char* data_buffer, int length);
     int sendData(char* data_buffer, int length);
     void closeConnection();
 

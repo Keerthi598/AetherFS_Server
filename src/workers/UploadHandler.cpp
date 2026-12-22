@@ -78,10 +78,18 @@ void UploadHandler::upload_loop(
         }
 
         int length = (current_chunk == number_of_chunks - 1) ? static_cast<int>(last_chunk) : static_cast<int>(PROJECT_PAGE_SIZE);
-        connection.readData(
+        int process = connection.readData(
             reinterpret_cast<char*>(buffer_chunks[current_chunk]), 
             length
         );
+
+        if (process == -1) {
+            std::cout << "Read failed in the upload handler loop. Chunk Number: " << current_chunk << "\n";
+            std::cout << "Length left to be received: " << length << "\n";
+            std::cout << "Supposed last chunk: " << last_chunk << "\n";
+
+            return;
+        }
 
         write_jobs[current_chunk].dest_fd_ = disc_chunks[current_chunk].file_fd_;
         write_jobs[current_chunk].src_buffer_ = reinterpret_cast<char*>(buffer_chunks[current_chunk]);

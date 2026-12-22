@@ -20,7 +20,7 @@ TcpConnection::~TcpConnection() {
     closeConnection();
 }
 
-void TcpConnection::readData(char* data_buffer, int length)
+int TcpConnection::readData(char* data_buffer, int length)
 {
     int total_received = 0;
     while (total_received < length) {
@@ -30,18 +30,31 @@ void TcpConnection::readData(char* data_buffer, int length)
             length - total_received
         );
 
-        total_received += received;
-        // std::cout << "Total Received: " << total_received << "\n";
 
         if (received == -1) {
             // ERROR HANDLING TO BE DONE
-            std::cout << "We got an error fam\n";
             int err = errno; // Save errno immediately before calling other functions
-            std::cerr << "TCP send failed (errno " << err << "): " 
-                  << std::strerror(err) << '\n';
-            return;
+            std::cerr << "TCP Read failed (errno " << err << "): " 
+                  << std::strerror(err) << " Total received so far: " << total_received << '\n';
+            std::cout << "Socket: " << socket_.get() << "\n";
+            std::cout << "Buffer: " << static_cast<void*>(data_buffer) << "\n";
+            std::cout << "Length: " << length << "\n";
+            return -1;
         }
+
+        if (received == 0) {
+            // ERROR HANDLING TO BE DONE
+            std::cout << "Closed Prematurely\n";
+            int err = errno; // Save errno immediately before calling other functions
+            std::cerr << "TCP Read failed (errno " << err << "): " 
+                  << std::strerror(err) << " Total received so far: " << total_received << '\n';
+            return -1;
+        }
+
+        total_received += received;
     }
+
+    return 0;
 }
 
 int TcpConnection::sendData(char *data_buffer, int length) {
@@ -54,12 +67,17 @@ int TcpConnection::sendData(char *data_buffer, int length) {
             0
         );
 
-        total_sent += sent;
 
         if (sent == -1) {
             // ERROR HANDLING TO BE DONE
+            int err = errno; // Save errno immediately before calling other functions
+            std::cerr << "TCP Send failed (errno " << err << "): " 
+                  << std::strerror(err) << " Total sent so far: " << total_sent << '\n';
+
             return -1;
         }
+
+        total_sent += sent;
     }
 
     return 0;

@@ -15,7 +15,6 @@ public:
     explicit SQLiteMetaDataStore(const std::string& db_path);
     ~SQLiteMetaDataStore() override;
 
-    // bool add_file_record(const std::string& filename, int size) override;
     bool addChunkData(
         std::string file_name, 
         uint64_t file_size, 

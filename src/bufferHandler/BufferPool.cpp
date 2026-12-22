@@ -70,7 +70,7 @@ auto BufferPool::release(std::vector<void *> &bufferChunks, int size)
     bufferChunkPool_.insert(
         bufferChunkPool_.end(), 
         bufferChunks.begin(), 
-        bufferChunks.begin() + size + 1
+        bufferChunks.begin() + size
     );
     
     return std::nullopt;

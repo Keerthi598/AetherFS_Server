@@ -75,6 +75,7 @@ auto Protocol::demultiplexInitialRequest(uint8_t *data) -> RequestType
         
         default:
             //Unkown Type Handling
+            reqType = RequestType::ERROR;
             break;
     };
 

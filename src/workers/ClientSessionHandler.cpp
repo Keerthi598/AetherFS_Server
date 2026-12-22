@@ -44,13 +44,14 @@ void ClientSessionHandler::process() {
         Protocol::Upload::deserialize(uploadMetaData, incoming_data_buffer.data());
         
         std::cout << "[Upload Request: Handler " << sessionHandlerId_ << " ] File Name      : " << uploadMetaData.file_name << "\n";
-        std::cout << "[Upload Request: Handler " << sessionHandlerId_ << " ] File Size      : " << uploadMetaData.file_size << "\n";
-        // std::cout << "[Fetched Details ] File Name Size : " << uploadMetaData.file_name_size << "\n";
 
         processUploadRequest(uploadMetaData);
     }
     else if (requestType == Protocol::RequestType::DOWNLOAD_REQUEST) {
 
+    }
+    else if (requestType == Protocol::RequestType::ERROR) {
+        std::cout << "[Request] Error\n";
     }
 }
 
@@ -76,7 +77,6 @@ void ClientSessionHandler::processUploadRequest(InitialUploadMetaData& metaData)
         write_job_storage_.resize(reply.number_of_chunks);
     }
 
-    // Fetch X chunks from the lease
     // Prep X file destinations
     auto get_guffer_chunks = bufferPool_->acquire(buffer_chunks_, reply.number_of_chunks);
     if (get_guffer_chunks) {
@@ -117,7 +117,6 @@ void ClientSessionHandler::processUploadRequest(InitialUploadMetaData& metaData)
             std::cout << "Something went wrong " << static_cast<int>(error) << "\n";
         }
 
-        // std::cout << "[Client Session] Release was successful (^.^)\n";
 
         // Update Sqlite
         sqlStore_.addChunkData(std::string(
@@ -132,6 +131,8 @@ void ClientSessionHandler::processUploadRequest(InitialUploadMetaData& metaData)
         for (auto file : file_chunks_) {
             close(file.file_fd_);
         }
+
+        tcpConn_.closeConnection();
 
         // Write Job Storage need not be explicitly cleared 
         // As it gets overwritten in file upload handler when creating it

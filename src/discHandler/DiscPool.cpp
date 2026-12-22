@@ -102,7 +102,7 @@ auto DiscPool::release(std::vector<FileData> &file_chunks, int size)
     discPool_.insert(
         discPool_.end(),
         file_chunks.begin(),
-        file_chunks.begin() + size + 1
+        file_chunks.begin() + size
     );
 
     return std::nullopt;

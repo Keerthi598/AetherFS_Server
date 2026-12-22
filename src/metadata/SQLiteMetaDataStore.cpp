@@ -57,7 +57,6 @@ bool SQLiteMetaDataStore::addChunkData(
     }
     sqlite3_finalize(stmt);
 
-    std::cout << "Generated file id: " << static_cast<int64_t>(file_id) << "\n";
 
     const char* insert_sql =
     "INSERT INTO file_chunks (original_file_id, chunk_index, chunk_name) VALUES (?1, ?2, ?3);";
@@ -128,17 +127,6 @@ bool SQLiteMetaDataStore::initializeDatabase(const std::string &db_path)
         std::cerr << "SQL error: " << err_msg << "\n";
         sqlite3_free(err_msg);
     }
-
-    // const char* sqlY = "CREATE TABLE IF NOT EXISTS file_chunks ("
-    //                     " id INTEGER PRIMARY KEY, "
-    //                     " original_file_id INTEGER, "
-    //                     " chunk_index INTEGER, "
-    //                     " chunk_name TEXT NOT NULL "
-    //                     " );";
-    // if (sqlite3_exec(db_, sqlY, nullptr, nullptr, &err_msg) != SQLITE_OK) {
-    //     std::cerr << "SQL error: " << err_msg << "\n";
-    //     sqlite3_free(err_msg);
-    // }
 
     return true;
 }

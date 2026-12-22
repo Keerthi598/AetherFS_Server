@@ -9,7 +9,8 @@ namespace Protocol {
     constexpr size_t INITIAL_PACKET_SIZE = 48;
     enum class RequestType : uint8_t {
         UPLOAD_REQUEST,
-        DOWNLOAD_REQUEST
+        DOWNLOAD_REQUEST,
+        ERROR
     };
 
     RequestType demultiplexInitialRequest(uint8_t* data);

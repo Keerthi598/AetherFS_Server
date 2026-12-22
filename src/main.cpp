@@ -9,11 +9,12 @@
 #include <cstring>
 
 constexpr uint16_t SERVER_PORT = 45000;
-constexpr int BUFFER_POOL_SIZE = 10;
-constexpr int DISC_POOL_SIZE = 10;
+constexpr int BUFFER_POOL_SIZE = 2000;
+constexpr int DISC_POOL_SIZE = 2000;
 
 int main() {
-    // std::cout << "Hello World!\n";
+    SQLiteMetaDataStore db(Paths::DATABASE_PATH);
+
     BufferPool bufferPool(BUFFER_POOL_SIZE);
     auto res_buffer_pool_allocate = bufferPool.pre_llocate();
     if (res_buffer_pool_allocate && 

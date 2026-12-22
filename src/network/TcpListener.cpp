@@ -18,8 +18,6 @@ TcpListener::TcpListener(uint16_t port)
         socket_.get(),
         5
     );
-
-    // std::cout << "[TcpListener.cpp] [Port: " << port << " ] The listener is successfully created and is listening\n";
 }
 
 TcpConnection TcpListener::accept_req() {
@@ -31,7 +29,7 @@ TcpConnection TcpListener::accept_req() {
         reinterpret_cast<sockaddr*>(&client_addr), 
         &len);
 
-    return std::move(TcpConnection(TcpSocket::adopt(client_fd), client_addr));
+    return TcpConnection(TcpSocket::adopt(client_fd), client_addr);
 }
 
 void TcpListener::close() {
