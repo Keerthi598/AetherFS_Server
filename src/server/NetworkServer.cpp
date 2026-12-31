@@ -8,7 +8,7 @@
 NetworkServer::NetworkServer(uint16_t port, BufferPool* bufferpool, DiscPool* discPool)
     : listener_(port),
       stop_server_fd_(RegSocket::adopt(eventfd(0, EFD_NONBLOCK | EFD_CLOEXEC))),
-      worker_pool_(0, bufferpool, discPool) {
+      worker_pool_(16, bufferpool, discPool) {
     std::cout << "[SERVER] Port: " << port << "\n";
 }
 
@@ -28,6 +28,8 @@ void NetworkServer::start() {
     std::cout << "[SERVER] The server has been started successfully (^.^)\n";
     std::thread stop_listener(&NetworkServer::stop, this);
 
+    // int zeros = 0;
+
     while (true) {
         fds[0].revents = 0;
         fds[1].revents = 0;
@@ -46,6 +48,8 @@ void NetworkServer::start() {
             
             // I get a TcpConnection
             TcpConnection conn{std::move(listener_.accept_req())};
+            // if (conn.getSocket() == 0)
+            //     ++zeros;
             // Give TcpConnection object to the worker threads via enqueue
             worker_pool_.enqueue(std::move(conn));
         }
@@ -57,6 +61,7 @@ void NetworkServer::start() {
         }
     }
 
+    // std::cout << "Zeros: " << zeros << "\n";
     std::cout << "[SERVER] A request to stop the server has been initiated.\n";
     std::cout << "[SERVER] All incoming requests have been stopped.\n";
     listener_.close();

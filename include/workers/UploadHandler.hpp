@@ -26,7 +26,7 @@ void reply_to_request(
     TcpConnection& connection
 );
 
-void upload_loop(
+bool upload_loop(
     uint32_t number_of_chunks,
     uint32_t last_chunk,
     TcpConnection& connection,
@@ -34,6 +34,11 @@ void upload_loop(
     std::vector<FileData> &disc_chunks,
     std::vector<WriteJob> &write_jobs,
     ClientSessionHandler* sessionHandler
+);
+
+void send_upload_complete_ack(
+    TcpConnection& connection,
+    Protocol::Upload::Response_From_Server response
 );
 
 };

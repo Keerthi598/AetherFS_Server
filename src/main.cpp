@@ -2,6 +2,7 @@
 #include "BufferPool.hpp"
 #include "DiscPool.hpp"
 #include "NetworkServer.hpp"
+#include "MetricsCollection.hpp"
 #include <iostream>
 #include <memory>
 #include <filesystem>
@@ -14,6 +15,7 @@ constexpr int DISC_POOL_SIZE = 2000;
 
 int main() {
     SQLiteMetaDataStore db(Paths::DATABASE_PATH);
+    MetricsCollection::getInstance();
 
     BufferPool bufferPool(BUFFER_POOL_SIZE);
     auto res_buffer_pool_allocate = bufferPool.pre_llocate();
@@ -39,6 +41,8 @@ int main() {
 
     NetworkServer server(SERVER_PORT, &bufferPool, &discPool);
     server.start();
+
+    MetricsCollection::getInstance().printMetrics();
 
     return 0;
 }

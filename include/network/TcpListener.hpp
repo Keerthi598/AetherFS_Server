@@ -22,4 +22,6 @@ public:
 
 private:
     TcpSocket socket_;
+    int zeros_{0};
+    int z[20] {-1};
 };

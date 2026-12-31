@@ -45,7 +45,26 @@ void UploadHandler::reply_to_request(
     return;
 }
 
-void UploadHandler::upload_loop(
+
+void UploadHandler::send_upload_complete_ack(TcpConnection &connection, Protocol::Upload::Response_From_Server response) {
+    Protocol::Upload::SerializedEndResponse reply_to_be_sent{};
+    Protocol::Upload::serializeEndResponse(reply_to_be_sent, response);
+
+    int send_result = connection.sendData(
+        reinterpret_cast<char*>(reply_to_be_sent.data()), 
+        reply_to_be_sent.size()
+    );
+
+    if (send_result == -1) {
+        // Error Handling
+        std::cout << "Something Went Wrong UploadHandler\n";
+        return;
+    }
+
+    return;
+}
+
+bool UploadHandler::upload_loop(
     uint32_t number_of_chunks, 
     uint32_t last_chunk,
     TcpConnection &connection, 
@@ -57,6 +76,7 @@ void UploadHandler::upload_loop(
 
     Protocol::Upload::SerializedChunkHeader chunk_header_received{};
     UploadChunkHeader chunk_header_data{};
+    uint32_t total_errors{};
 
     // Get all data, and add it here
     // Fetch Loop
@@ -74,7 +94,7 @@ void UploadHandler::upload_loop(
         if (chunk_header_data.chunk_number != current_chunk) {
             // ERROR HANDLING
             std::cout << "The chunk number has a mismatch\n";
-            return;
+            return false;
         }
 
         int length = (current_chunk == number_of_chunks - 1) ? static_cast<int>(last_chunk) : static_cast<int>(PROJECT_PAGE_SIZE);
@@ -84,11 +104,8 @@ void UploadHandler::upload_loop(
         );
 
         if (process == -1) {
-            std::cout << "Read failed in the upload handler loop. Chunk Number: " << current_chunk << "\n";
-            std::cout << "Length left to be received: " << length << "\n";
-            std::cout << "Supposed last chunk: " << last_chunk << "\n";
-
-            return;
+            
+            return false;
         }
 
         write_jobs[current_chunk].dest_fd_ = disc_chunks[current_chunk].file_fd_;
@@ -97,7 +114,11 @@ void UploadHandler::upload_loop(
         write_jobs[current_chunk].remaining_bytes_ = length;
         write_jobs[current_chunk].offset_ = 0;
         write_jobs[current_chunk].originiating_session_ = sessionHandler;
+        write_jobs[current_chunk].start_time = std::chrono::steady_clock::now();
 
         DiscWriteHandler::getInstance().submitFileWrite(write_jobs[current_chunk]);
     }
+
+    return true;
 }
+

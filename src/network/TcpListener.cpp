@@ -16,7 +16,7 @@ TcpListener::TcpListener(uint16_t port)
 
     listen(
         socket_.get(),
-        5
+        10
     );
 }
 
@@ -29,10 +29,13 @@ TcpConnection TcpListener::accept_req() {
         reinterpret_cast<sockaddr*>(&client_addr), 
         &len);
 
+
+
     return TcpConnection(TcpSocket::adopt(client_fd), client_addr);
 }
 
 void TcpListener::close() {
+
     socket_.close();
 }
 

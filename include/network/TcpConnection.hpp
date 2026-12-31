@@ -25,6 +25,8 @@ public:
     int sendData(char* data_buffer, int length);
     void closeConnection();
 
+    int getSocket() { return socket_.get(); };
+
 private:
     TcpSocket socket_;
     sockaddr_in peer_;

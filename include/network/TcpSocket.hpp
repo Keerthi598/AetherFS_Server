@@ -9,6 +9,7 @@
 class TcpSocket {
 public:
     TcpSocket(int domain, int type, int protocol = 0) {
+        // fd_ = -1;
         fd_ = ::socket(domain, type, protocol);
 
         if (fd_ == -1) {
@@ -18,7 +19,7 @@ public:
     }
 
     void close() {
-        if (fd_ != -1) {
+        if (fd_ > 0) {
             ::close(fd_);
             fd_ = -1;
         }
@@ -37,7 +38,7 @@ public:
 
     TcpSocket& operator=(TcpSocket&& other) noexcept {
         if (this != &other) {
-            if (fd_ != -1) {
+            if (fd_ > 0) {
                 ::close(fd_);
             }
 
@@ -56,10 +57,15 @@ public:
     }
 
     static TcpSocket adopt(int fd) {
-        if (fd == -1) {
-            // Error Handling To Be Done
-            std::cout << "[TcpSocket.hpp]   Giving an invalid file descriptor to adopt\n";
-        }
+        // if (fd == -1) {
+        //     // Error Handling To Be Done
+        //     std::cout << "[TcpSocket.hpp]   Giving an invalid file descriptor to adopt\n";
+        // }
+
+        // if (fd == 0) {
+        //     // Error Handling To Be Done
+        //     std::cout << "[TcpSocket.hpp]   Got a zero problem \n";
+        // }
 
         return TcpSocket(fd, AdoptTag{});
     }

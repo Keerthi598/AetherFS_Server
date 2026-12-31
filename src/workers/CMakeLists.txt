@@ -3,6 +3,7 @@ add_library(
     ThreadPool.cpp
     ClientSessionHandler.cpp
     UploadHandler.cpp
+    MetricsCollection.cpp
 )
 
 target_include_directories(

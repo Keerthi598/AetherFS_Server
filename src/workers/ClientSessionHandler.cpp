@@ -2,8 +2,10 @@
 #include "Protocol.hpp"
 #include "UploadHandler.hpp"
 #include "DiscWriteHandler.hpp"
+#include "MetricsCollection.hpp"
 #include <iostream>
 #include <vector>
+#include <chrono>
 
 constexpr size_t PROJECT_PAGE_SIZE = 4 * 1024 * 1024;
 
@@ -11,7 +13,7 @@ ClientSessionHandler::ClientSessionHandler(
     uint16_t sessionHandlerId, 
     BufferPool* bufferPool, 
     DiscPool* discPool)
-    : tcpConn_(TcpSocket::adopt(0), sockaddr_in{}),
+    : tcpConn_(TcpSocket::adopt(-1), sockaddr_in{}),
       bufferPool_(bufferPool),
       discPool_(discPool),
       buffer_chunks_(100, nullptr),
@@ -43,7 +45,7 @@ void ClientSessionHandler::process() {
         InitialUploadMetaData uploadMetaData{};
         Protocol::Upload::deserialize(uploadMetaData, incoming_data_buffer.data());
         
-        std::cout << "[Upload Request: Handler " << sessionHandlerId_ << " ] File Name      : " << uploadMetaData.file_name << "\n";
+        // std::cout << "[Upload Request: Handler " << sessionHandlerId_ << " ] File Name      : " << uploadMetaData.file_name << "\n";
 
         processUploadRequest(uploadMetaData);
     }
@@ -51,7 +53,8 @@ void ClientSessionHandler::process() {
 
     }
     else if (requestType == Protocol::RequestType::ERROR) {
-        std::cout << "[Request] Error\n";
+        // std::cout << "[Request] Error\n";
+        std::cout << "[Upload Request: Handler " << sessionHandlerId_ << " FD: " << tcpConn_.getSocket() << " ] File Error\n";
     }
 }
 
@@ -94,7 +97,9 @@ void ClientSessionHandler::processUploadRequest(InitialUploadMetaData& metaData)
         return;
     }
 
-    UploadHandler::upload_loop(
+    auto start_upload_loop = std::chrono::steady_clock::now();
+
+    bool loop_complete = UploadHandler::upload_loop(
         reply.number_of_chunks,
         last_chunk,
         tcpConn_,
@@ -104,11 +109,21 @@ void ClientSessionHandler::processUploadRequest(InitialUploadMetaData& metaData)
         this
     );
 
+    if (!loop_complete) {
+        std::cout << "[Upload Request: Handler " << sessionHandlerId_ << " FD: " << tcpConn_.getSocket() << " ] File Error\n";
+    }
+
+    auto upload_loop_completed = std::chrono::steady_clock::now();
+
     {
         std::unique_lock<std::mutex> lock(discWriteMutex_);
         discWriteCV_.wait(lock, [this, reply]() -> bool { return completedDiscWrites_ == reply.number_of_chunks; });
 
-        std::cout << "[Upload Request: Handler " << sessionHandlerId_ << " ] The file has been successfully uploaded (^.^)\n";
+        auto disc_writes_completed = std::chrono::steady_clock::now();
+
+        UploadHandler::send_upload_complete_ack(tcpConn_, Protocol::Upload::Response_From_Server::SUCCESS);
+
+        std::cout << "[Upload Request: Handler " << sessionHandlerId_ << " FD: " << tcpConn_.getSocket() << " ] The file has been successfully uploaded (^.^)\n";
 
         // buffer_chunks_ - To be explicitly returned
         auto return_buffer_chunks = bufferPool_->release(buffer_chunks_, reply.number_of_chunks);
@@ -119,12 +134,18 @@ void ClientSessionHandler::processUploadRequest(InitialUploadMetaData& metaData)
 
 
         // Update Sqlite
+        auto start_sql_writes = std::chrono::steady_clock::now();
+
         sqlStore_.addChunkData(std::string(
             metaData.file_name), 
             metaData.file_size,
             reply.number_of_chunks,
             &file_chunks_
         );
+
+        auto end_sql_writes = std::chrono::steady_clock::now();
+
+
 
         // Do something about the file pointers used - close all of them
         // file_chunks_ - File Pointers to be explicitly cleaned up
@@ -136,6 +157,16 @@ void ClientSessionHandler::processUploadRequest(InitialUploadMetaData& metaData)
 
         // Write Job Storage need not be explicitly cleared 
         // As it gets overwritten in file upload handler when creating it
+        MetricsCollection::getInstance().addMetrics(&write_job_storage_, reply.number_of_chunks);
+
+
+        auto upload_loop_time = std::chrono::duration_cast<std::chrono::microseconds>(upload_loop_completed - start_upload_loop);
+        auto time_for_disc_writes_post_last_upload = std::chrono::duration_cast<std::chrono::microseconds>(disc_writes_completed - upload_loop_completed);        
+        auto time_sql_write = std::chrono::duration_cast<std::chrono::microseconds>(end_sql_writes - start_sql_writes);
+
+        // std::cout << "[Upload Request: Handler " << sessionHandlerId_ << " ] Upload Time Loop   " << upload_loop_time << "\n";
+        // std::cout << "[Upload Request: Handler " << sessionHandlerId_ << " ] Last Upload Disc   " << time_for_disc_writes_post_last_upload << "\n";
+        // std::cout << "[Upload Request: Handler " << sessionHandlerId_ << " ] SQL Write          " << time_sql_write << "\n";
     }
 
 }

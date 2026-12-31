@@ -113,3 +113,10 @@ void Protocol::Upload::deserializeChunkHeader(SerializedChunkHeader &serialize_b
 
     network_to_host(src, data.chunk_number);
 }
+
+void Protocol::Upload::serializeEndResponse(SerializedEndResponse &serialize_buffer, Response_From_Server data) {
+    auto dst = serialize_buffer.data();
+
+    host_to_network(dst, Protocol::PROTOCOL_MAGIC_NUMBER);
+    host_to_network(dst, static_cast<uint16_t>(data));
+}

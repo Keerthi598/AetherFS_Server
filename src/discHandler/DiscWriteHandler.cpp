@@ -10,6 +10,7 @@ bool DiscWriteHandler::submitFileWrite(WriteJob& job) {
     }
 
     const auto chunk = static_cast<unsigned>(job.remaining_bytes_);
+    job.is_job = 1956;
     io_uring_prep_write(sqe, job.dest_fd_, job.src_buffer_, chunk, job.offset_);
     io_uring_sqe_set_data(sqe, &job);
 
@@ -24,8 +25,32 @@ bool DiscWriteHandler::submitFileWrite(WriteJob& job) {
     return true;
 }
 
+bool DiscWriteHandler::submitFSYNC(WriteJob& job) {
+    io_uring_sqe* sqe = io_uring_get_sqe(&ring_);
+    if (!sqe) {
+        // Submission queue is full; flush CQEs or submit pending SQEs first
+        return false;
+    }
+
+    io_uring_prep_fsync(sqe, job.dest_fd_, IORING_FSYNC_DATASYNC);
+    io_uring_sqe_set_data(sqe, &job);
+
+    int ret = io_uring_submit(&ring_);
+    if (ret < 0) {
+        // Something Failed
+        return false;
+    }
+
+    current_requests_.fetch_add(1, std::memory_order_acq_rel);
+    return true;
+}
+
+
+
 void DiscWriteHandler::processCompletions() {
     io_uring_cqe* cqe{nullptr};
+    size_t partial_writes{};
+    size_t fsycns{};
 
     while (true) {
         bool stopping = stop_requested_.load(std::memory_order_acquire);
@@ -54,6 +79,12 @@ void DiscWriteHandler::processCompletions() {
             continue;
         }
 
+        bool is_fsync = false;
+
+        if (static_cast<FsyncJob*>(curr_data)->is_fsync == 2578) {
+            is_fsync = true;
+        }
+
         auto* job = static_cast<WriteJob*>(curr_data);
         const int res = cqe->res;
         io_uring_cqe_seen(&ring_, cqe);
@@ -66,10 +97,19 @@ void DiscWriteHandler::processCompletions() {
         }
 
         const auto written = static_cast<size_t>(res);
-        if (written < job->remaining_bytes_) {
+        if (is_fsync) {
+            // Durable Write Complete
+            job->end_time = std::chrono::steady_clock::now();
+            job->originiating_session_->discWriteCompleted();
+            ++fsycns;
+
+        }
+        else if (written < job->remaining_bytes_) {
             job->src_buffer_ += written;
             job->offset_ += written;
             job->remaining_bytes_ -= written;
+            // ++job->partial_writes_;
+            ++partial_writes;
 
             auto submit_job = submitFileWrite(*job);
 
@@ -81,9 +121,17 @@ void DiscWriteHandler::processCompletions() {
             }
         }
         else {
-            // Job Completed
-            // Do the Rest
-            job->originiating_session_->discWriteCompleted();
+            // Write to cache completed
+            // Submit FSYNC
+            job->is_job = 2578;
+            auto submit_job = submitFSYNC(*job);
+
+            if (!submit_job) {
+                // Error Handling
+                // Subimt Failed
+                continue;
+            }
+            ++fsycns;
         }
 
         current_requests_.fetch_add(-1, std::memory_order_acq_rel);
@@ -91,6 +139,8 @@ void DiscWriteHandler::processCompletions() {
     }
 
     io_uring_queue_exit(&ring_);
+    std::cout << "Total Partial Writes: " << partial_writes << "\n";
+    std::cout << "Total Fsyncs:         " << fsycns << "\n";
 }
 
 void DiscWriteHandler::requestStop() {
